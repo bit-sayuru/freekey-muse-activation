@@ -10,7 +10,7 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "freekey-muse-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "1be411fa-310f-4623-9075-19f343cea3b8"
 
 [vars]
 SITE_NAME = "Freekey Muse Activation"
