@@ -1,0 +1,18 @@
+name = "freekey-muse-activation"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "freekey-muse-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+SITE_NAME = "Freekey Muse Activation"
+WHATSAPP_NUMBER = "94779272221"
+USD_PER_LKR = "0.00325"
