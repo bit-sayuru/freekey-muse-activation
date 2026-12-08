@@ -20,7 +20,10 @@ CREATE TABLE IF NOT EXISTS inventory (
   status TEXT NOT NULL DEFAULT 'available' CHECK(status IN ('available','reserved','delivered','disabled')),
   order_id TEXT,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  delivered_at TEXT
+  delivered_at TEXT,
+  email_status TEXT NOT NULL DEFAULT 'pending',
+  email_attempted_at TEXT,
+  email_sent_at TEXT
 );
 CREATE INDEX IF NOT EXISTS inventory_available_idx ON inventory(product_id,status);
 CREATE TABLE IF NOT EXISTS orders (
@@ -38,7 +41,10 @@ CREATE TABLE IF NOT EXISTS orders (
   delivery_value TEXT,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   paid_at TEXT,
-  delivered_at TEXT
+  delivered_at TEXT,
+  email_status TEXT NOT NULL DEFAULT 'pending',
+  email_attempted_at TEXT,
+  email_sent_at TEXT
 );
 CREATE TABLE IF NOT EXISTS admin_sessions (
   token_hash TEXT PRIMARY KEY,

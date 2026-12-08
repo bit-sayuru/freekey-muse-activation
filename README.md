@@ -8,10 +8,11 @@ Cloudflare Workers + D1 + static frontend starter for `museai.freekey.my.id`.
 - Admin inventory for package 1 login details and package 2 pre-created activation codes.
 - Customer stock counts for packages 1 and 2.
 - PayPal order creation and server-side capture verification before delivery.
+- Automatic customer confirmation email with order details, activation credentials/code, clickable inbox/site links and activation guide (Resend).
 - Admin order list and inventory audit status.
 
 ## Important before going live
-1. This starter delivers the purchased credentials/code on the verified success page. It does **not** email credentials yet; add a transactional email provider integration if email delivery is required.
+1. Customer email is collected at checkout. After PayPal capture is verified and stock is delivered, the Worker sends the order confirmation and activation details using Resend. Email delivery requires `RESEND_API_KEY` and `EMAIL_FROM` in the Production Worker environment. Verify the sender domain in Resend before using your own sender address.
 2. The configured LKR-to-USD conversion is a placeholder (`USD_PER_LKR`). Set it to the exchange rate and pricing policy you intend to use. PayPal checkout currently charges USD converted from the LKR admin price.
 3. The current PayPal integration verifies the capture server-side when the buyer returns to the success page. For production resilience, configure PayPal webhooks and reconcile `PAYMENT.CAPTURE.COMPLETED` events so delivery also completes if the buyer closes the browser after paying.
 4. Keep the admin password and session secret strong. Never put PayPal secrets in frontend code.
@@ -45,15 +46,26 @@ wrangler secret put PAYPAL_ENV
 ```
 Enter `sandbox` or `live` when prompted. `USD_PER_LKR` in `wrangler.toml` is a placeholder and should be updated before launch.
 
-### 4. Deploy
+### 4. Configure customer email delivery
+Create a Resend account, verify a sending domain, then add these Production Worker settings in Cloudflare Dashboard → Workers & Pages → freekey-muse-activation → Settings → Variables and Secrets:
+- Secret: `RESEND_API_KEY` (your Resend API key)
+- Variable: `EMAIL_FROM` (for example `Freekey Muse <orders@your-verified-domain.com>`; use an address on the domain you verified in Resend)
+
+For an existing D1 database, apply the email-status migration once:
+```bash
+wrangler d1 execute freekey-muse-db --remote --file=./migrations/0002_order_email.sql
+```
+For a brand-new database, `schema.sql` already includes the email columns.
+
+### 5. Deploy
 ```bash
 wrangler deploy
 ```
 
-### 5. Connect domain
+### 6. Connect domain
 In Cloudflare Dashboard, open the Worker > Settings > Domains & Routes and add `museai.freekey.my.id`. Ensure the domain is in the same Cloudflare account/zone and follow the dashboard DNS instructions.
 
-### 6. Configure inventory and prices
+### 7. Configure inventory and prices
 Open `/admin.html`, sign in with `ADMIN_PASSWORD`, set package prices in LKR, then add inventory:
 - Package 1: one account credential bundle per inventory row. The buyer sees the assigned bundle after payment.
 - Package 2: one admin-created activation code per inventory row. The buyer sees the assigned code and `https://muse.freekey.my.id/` guide link can be included in the code's delivery text or added to the success page.
@@ -64,6 +76,6 @@ wrangler dev
 ```
 
 ## Notes
-- The admin API uses an eight-hour opaque session token stored as a SHA-256 hash in D1.
+- The admin API uses an eight-hour opaque session token stored as a SHA-256 hash in D1. Email delivery status is visible in the admin Orders tab. Failed email sends can be retried by reopening the order success URL; the Worker avoids duplicate sends for already-sent emails.
 - Payment amounts are converted to USD for PayPal because PayPal Checkout does not support LKR as a settlement currency in many merchant configurations. Verify the currencies supported by your own PayPal merchant account before launch.
-- A production implementation should also add PayPal webhook signature verification, email notifications, rate limiting, CSRF/origin controls, admin password hashing/rotation, stock reservation expiry, refund handling, and monitoring.
+- A production implementation should also add PayPal webhook signature verification, rate limiting, CSRF/origin controls, admin password hashing/rotation, stock reservation expiry, refund handling, and monitoring.
