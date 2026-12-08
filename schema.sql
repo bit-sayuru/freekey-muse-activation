@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS products (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
+  activation_guide TEXT NOT NULL DEFAULT '',
   price_lkr INTEGER NOT NULL DEFAULT 0 CHECK(price_lkr >= 0),
   active INTEGER NOT NULL DEFAULT 1,
   sort_order INTEGER NOT NULL DEFAULT 0
@@ -10,7 +11,11 @@ CREATE TABLE IF NOT EXISTS products (
 CREATE TABLE IF NOT EXISTS inventory (
   id TEXT PRIMARY KEY,
   product_id TEXT NOT NULL REFERENCES products(id),
-  secret_value TEXT NOT NULL,
+  secret_value TEXT NOT NULL DEFAULT '',
+  temp_email TEXT NOT NULL DEFAULT '',
+  inbox_url TEXT NOT NULL DEFAULT '',
+  activation_url TEXT NOT NULL DEFAULT '',
+  activation_code TEXT NOT NULL DEFAULT '',
   note TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'available' CHECK(status IN ('available','reserved','delivered','disabled')),
   order_id TEXT,
