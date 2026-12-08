@@ -30,10 +30,25 @@ async function api(req,env){
   }
   if(path==='/api/orders/capture'&&method==='POST'){
    const {order_id}=await req.json();const order=await env.DB.prepare('SELECT * FROM orders WHERE id=?').bind(clean(order_id,80)).first();if(!order)return json({error:'Order not found.'},404);if(['paid','delivered'].includes(order.status)){let saved=order.delivery_value;try{saved=JSON.parse(saved);}catch{}return json({status:order.status,delivery:saved,product_id:order.product_id});}if(!order.paypal_order_id)return json({error:'Payment order is missing.'},400);
-   const {token,base}=await paypalToken(env);const r=await fetch(`${base}/v2/checkout/orders/${order.paypal_order_id}/capture`,{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'}});let d=await r.json();if(!r.ok&&d.details?.[0]?.issue!=='ORDER_ALREADY_CAPTURED')return json({error:'PayPal payment could not be confirmed.'},402);
-   if(!r.ok){const check=await fetch(`${base}/v2/checkout/orders/${order.paypal_order_id}`,{headers:{authorization:`Bearer ${token}`}});d=await check.json();}
-   const pu=d.purchase_units?.[0], cap=pu?.payments?.captures?.[0], paidAmount=cap?.amount?.value||pu?.payments?.captures?.[0]?.amount?.value;
-   if(d.status!=='COMPLETED'||!cap||Number(paidAmount)!==Number(order.amount_usd)||pu?.custom_id!==order.id)return json({error:'PayPal payment details did not match this order.'},402);
+   const {token,base}=await paypalToken(env);
+   const captureResponse=await fetch(`${base}/v2/checkout/orders/${order.paypal_order_id}/capture`,{method:'POST',headers:{authorization:`Bearer ${token}`,'content-type':'application/json'}});
+   const captureResult=await captureResponse.json();
+   if(!captureResponse.ok&&captureResult.details?.[0]?.issue!=='ORDER_ALREADY_CAPTURED'){
+    console.error('PayPal capture failed',captureResponse.status,captureResult.name||'',captureResult.details?.[0]?.issue||'');
+    return json({error:'PayPal payment could not be confirmed. Please contact support with your order reference.'},402);
+   }
+   // Always fetch the canonical order after capture. The immediate capture response can
+   // omit fields such as custom_id/reference_id depending on the PayPal checkout flow.
+   const check=await fetch(`${base}/v2/checkout/orders/${order.paypal_order_id}`,{headers:{authorization:`Bearer ${token}`,'content-type':'application/json'}});
+   const d=await check.json();
+   if(!check.ok){console.error('PayPal order lookup failed',check.status,d.name||'');return json({error:'Payment was received but could not yet be verified. Please contact support with your order reference.'},502);}
+   const pu=d.purchase_units?.[0], cap=pu?.payments?.captures?.find(x=>x.status==='COMPLETED'), paidAmount=cap?.amount?.value;
+   const amountMatches=!!paidAmount&&Math.round(Number(paidAmount)*100)===Math.round(Number(order.amount_usd)*100);
+   const referenceMatches=(!pu?.custom_id||pu.custom_id===order.id)&&(!pu?.reference_id||pu.reference_id===order.id);
+   if(d.id!==order.paypal_order_id||d.status!=='COMPLETED'||!cap||cap.status!=='COMPLETED'||cap.amount?.currency_code!=='USD'||!amountMatches||!referenceMatches){
+    console.error('PayPal verification mismatch',JSON.stringify({orderId:order.id,paypalOrderId:d.id,status:d.status,captureStatus:cap?.status,currency:cap?.amount?.currency_code,amount:paidAmount,expected:order.amount_usd,customId:pu?.custom_id,referenceId:pu?.reference_id}));
+    return json({error:'Payment is received but verification is pending. Please contact support with your order reference.'},402);
+   }
    const inv=await env.DB.prepare("SELECT * FROM inventory WHERE product_id=? AND status='available' ORDER BY created_at LIMIT 1").bind(order.product_id).first();if(!inv)return json({error:'Payment received, but stock is unavailable. Contact support with your order ID.'},409);
    const product=await env.DB.prepare('SELECT activation_guide FROM products WHERE id=?').bind(order.product_id).first();
    const delivery=order.product_id==='temp-mail'?{temp_email:inv.temp_email||inv.secret_value||'',inbox_url:inv.inbox_url||'',activation_guide:product?.activation_guide||''}:{activation_url:inv.activation_url||'https://muse.freekey.my.id/',activation_code:inv.activation_code||inv.secret_value||'',activation_guide:product?.activation_guide||''};

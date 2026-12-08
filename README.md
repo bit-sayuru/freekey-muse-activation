@@ -39,7 +39,7 @@ wrangler secret put ADMIN_PASSWORD
 wrangler secret put PAYPAL_CLIENT_ID
 wrangler secret put PAYPAL_CLIENT_SECRET
 ```
-Set `PAYPAL_ENV` to `sandbox` for testing or `live` for production:
+Set `PAYPAL_ENV` to `sandbox` for testing or `live` for production. This setting is important: if it is omitted, this Worker defaults to Sandbox. For your live website, set the Production variable `PAYPAL_ENV` to `live`:
 ```bash
 wrangler secret put PAYPAL_ENV
 ```
