@@ -14,7 +14,7 @@ The Worker sends the customer an email only after PayPal capture verification su
 Open Cloudflare Dashboard → Workers & Pages → `freekey-muse-activation` → Settings → Variables and Secrets. Select **Production**. Add:
 
 - **Secret** `RESEND_API_KEY`: paste the Resend API key.
-- **Variable** `EMAIL_FROM`: enter your verified sender, e.g. `Freekey Muse <orders@your-domain.com>`.
+- **Variable** `EMAIL_FROM` (recommended): enter your verified sender, e.g. `Freekey Muse <orders@muse.freekeymail.dev>`. If omitted, the Worker uses `Freekey Muse <orders@muse.freekeymail.dev>` as its default sender. This only works if `muse.freekeymail.dev` is verified in your Resend account.
 
 Save the changes. Do not add the API key as a plain-text variable and do not share it in screenshots.
 
@@ -36,6 +36,6 @@ wrangler deploy
 
 ## 5. Test safely
 
-Use a low-priced test package with available inventory and a real email address you can access. Complete a real, verified payment only when you are ready to charge the card. Confirm that the success page displays the email-sent notice and that the message arrives (check Spam/Promotions too). The Admin → Orders table shows the email status.
+Use a low-priced test package with available inventory and a real email address you can access. Complete a real, verified payment only when you are ready to charge the card. Confirm that the success page displays the email-sent notice and that the message arrives (check Spam/Promotions too). The Admin → Orders table shows the email status. The success page says the email was sent only after Resend accepts the send request; inbox placement can still depend on Gmail filtering. Check Resend → Emails for delivery, bounce, or rejection events.
 
 If a send fails, the order remains delivered; reopening/refreshing its success page retries a failed or pending email. Already-sent emails are not sent again.

@@ -79,3 +79,12 @@ wrangler dev
 - The admin API uses an eight-hour opaque session token stored as a SHA-256 hash in D1. Email delivery status is visible in the admin Orders tab. Failed email sends can be retried by reopening the order success URL; the Worker avoids duplicate sends for already-sent emails.
 - Payment amounts are converted to USD for PayPal because PayPal Checkout does not support LKR as a settlement currency in many merchant configurations. Verify the currencies supported by your own PayPal merchant account before launch.
 - A production implementation should also add PayPal webhook signature verification, rate limiting, CSRF/origin controls, admin password hashing/rotation, stock reservation expiry, refund handling, and monitoring.
+
+
+## Customer email and deployment checklist
+
+- Configure the Cloudflare Worker secret `RESEND_API_KEY`.
+- Configure `EMAIL_FROM` as `Freekey Muse <orders@muse.freekeymail.dev>` (or leave it unset to use the same default) only after verifying that domain in Resend.
+- Confirm the D1 `orders` table has `email_status`, `email_attempted_at`, and `email_sent_at` columns. For an existing database, apply `migrations/0002_order_email.sql` once if those columns are not already present.
+- Commit and push the complete project so Cloudflare Pages/Workers deploys both `src/worker.js` and `public/success.js`.
+- After a test order, check the success page and Resend → Emails. `email_sent` means Resend accepted the message, not a guarantee that Gmail placed it in the inbox.
