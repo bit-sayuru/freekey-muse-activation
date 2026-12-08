@@ -183,8 +183,34 @@ async function api(req, env) {
         const check = await fetch(`${base}/v2/checkout/orders/${order.paypal_order_id}`, { headers: { authorization: `Bearer ${token}` } });
         d = await check.json();
       }
-      const pu = d.purchase_units?.[0], cap = pu?.payments?.captures?.[0], paidAmount = cap?.amount?.value || pu?.payments?.captures?.[0]?.amount?.value;
-      if (d.status !== "COMPLETED" || !cap || Number(paidAmount) !== Number(order.amount_usd) || pu?.custom_id !== order.id) return json({ error: "PayPal payment details did not match this order." }, 402);
+      const pu = d.purchase_units?.[0];
+      const cap = pu?.payments?.captures?.find((item) => item.status === "COMPLETED") || pu?.payments?.captures?.[0];
+      const paidAmount = cap?.amount?.value;
+      const paidCurrency = cap?.amount?.currency_code;
+      const expectedCents = Math.round(Number(order.amount_usd) * 100);
+      const paidCents = Math.round(Number(paidAmount) * 100);
+      // PayPal may omit custom_id from the capture response. The capture is
+      // linked to this order by the stored PayPal order ID used above.
+      const paypalOrderMatches = d.id === order.paypal_order_id;
+      const returnedReference = pu?.reference_id || pu?.custom_id;
+      const referenceMatches = !returnedReference || returnedReference === order.id;
+      const captureValid = d.status === "COMPLETED" && cap?.status === "COMPLETED" &&
+        paypalOrderMatches && referenceMatches && paidCurrency === "USD" &&
+        Number.isFinite(paidCents) && paidCents === expectedCents;
+      if (!captureValid) {
+        console.error("PayPal capture verification mismatch:", {
+          orderId: order.id,
+          expectedPayPalOrderId: order.paypal_order_id,
+          receivedPayPalOrderId: d.id || null,
+          orderStatus: d.status || null,
+          captureStatus: cap?.status || null,
+          expectedAmountUsd: order.amount_usd,
+          receivedAmount: paidAmount || null,
+          receivedCurrency: paidCurrency || null,
+          returnedReference: returnedReference || null
+        });
+        return json({ error: "PayPal payment details did not match this order." }, 402);
+      }
       const inv = await env.DB.prepare("SELECT * FROM inventory WHERE product_id=? AND status='available' ORDER BY created_at LIMIT 1").bind(order.product_id).first();
       if (!inv) return json({ error: "Payment received, but stock is unavailable. Contact support with your order ID." }, 409);
       const product = await env.DB.prepare("SELECT name,activation_guide FROM products WHERE id=?").bind(order.product_id).first();
