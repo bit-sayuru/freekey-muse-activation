@@ -1,5 +1,5 @@
 const json = (data, status=200) => new Response(JSON.stringify(data), {status, headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
-const corsHeaders = {'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,DELETE,OPTIONS','access-control-allow-headers':'content-type,authorization'};
+const corsHeaders = {'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,PUT,DELETE,OPTIONS','access-control-allow-headers':'content-type,authorization'};
 const enc = new TextEncoder();
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function hmac(secret, value){const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);return b64(await crypto.subtle.sign('HMAC',key,enc.encode(value)));}
@@ -43,9 +43,17 @@ async function api(req,env){
    if(!await requireAdmin(req,env))return json({error:'Unauthorized. Please sign in again.'},401);
    if(path==='/api/admin/products'&&method==='GET'){const {results}=await env.DB.prepare('SELECT * FROM products ORDER BY sort_order').all();return json({products:results});}
    if(path==='/api/admin/products'&&method==='POST'){const b=await req.json();const price=Math.max(0,Math.floor(Number(b.price_lkr)||0));await env.DB.prepare('UPDATE products SET price_lkr=?,active=?,description=? WHERE id=?').bind(price,b.active?1:0,clean(b.description,500),clean(b.id,40)).run();return json({ok:true});}
-   if(path==='/api/admin/inventory'&&method==='GET'){const {results}=await env.DB.prepare('SELECT i.id,i.product_id,i.note,i.status,i.created_at,p.name FROM inventory i JOIN products p ON p.id=i.product_id ORDER BY i.created_at DESC LIMIT 300').all();return json({items:results});}
+   if(path==='/api/admin/inventory'&&method==='GET'){const {results}=await env.DB.prepare('SELECT i.id,i.product_id,i.secret_value,i.note,i.status,i.created_at,p.name FROM inventory i JOIN products p ON p.id=i.product_id ORDER BY i.created_at DESC LIMIT 300').all();return json({items:results});}
    if(path==='/api/admin/inventory'&&method==='POST'){const b=await req.json(),pid=clean(b.product_id,40),value=clean(b.secret_value,2000);if(!['temp-mail','own-gmail'].includes(pid)||!value)return json({error:'Select a valid package and enter the account details/code.'},400);await env.DB.prepare('INSERT INTO inventory(id,product_id,secret_value,note) VALUES(?,?,?,?)').bind(id(),pid,value,clean(b.note,200)).run();return json({ok:true});}
-   if(path.startsWith('/api/admin/inventory/')&&method==='DELETE'){const iid=path.split('/').pop();const item=await env.DB.prepare('SELECT status FROM inventory WHERE id=?').bind(iid).first();if(!item)return json({error:'Item not found.'},404);if(item.status!=='available')return json({error:'Delivered inventory cannot be deleted; disable or retain it for audit.'},409);await env.DB.prepare('DELETE FROM inventory WHERE id=?').bind(iid).run();return json({ok:true});}
+   if(path.startsWith('/api/admin/inventory/')&&method==='PUT'){
+    const iid=decodeURIComponent(path.split('/').pop());const item=await env.DB.prepare('SELECT id,status FROM inventory WHERE id=?').bind(iid).first();if(!item)return json({error:'Item not found.'},404);
+    const b=await req.json();
+    if(b.status!==undefined){if(!['available','disabled'].includes(b.status))return json({error:'Only available or disabled status can be selected.'},400);if(!['available','disabled'].includes(item.status))return json({error:'Delivered or reserved stock cannot be re-enabled or changed.'},409);await env.DB.prepare('UPDATE inventory SET status=? WHERE id=?').bind(b.status,iid).run();return json({ok:true});}
+    if(!['available','disabled'].includes(item.status))return json({error:'Only unused stock items can be edited.'},409);
+    const value=clean(b.secret_value,2000);if(!value)return json({error:'Account details/code cannot be empty.'},400);
+    await env.DB.prepare('UPDATE inventory SET secret_value=?,note=? WHERE id=?').bind(value,clean(b.note,200),iid).run();return json({ok:true});
+   }
+   if(path.startsWith('/api/admin/inventory/')&&method==='DELETE'){const iid=decodeURIComponent(path.split('/').pop());const item=await env.DB.prepare('SELECT status FROM inventory WHERE id=?').bind(iid).first();if(!item)return json({error:'Item not found.'},404);if(!['available','disabled'].includes(item.status))return json({error:'Delivered or reserved inventory cannot be deleted.'},409);await env.DB.prepare('DELETE FROM inventory WHERE id=?').bind(iid).run();return json({ok:true});}
    if(path==='/api/admin/orders'&&method==='GET'){const {results}=await env.DB.prepare('SELECT id,product_id,customer_name,customer_email,customer_whatsapp,amount_lkr,status,created_at,paid_at,delivered_at FROM orders ORDER BY created_at DESC LIMIT 300').all();return json({orders:results});}
    if(path==='/api/admin/logout'&&method==='POST'){const t=(req.headers.get('authorization')||'').replace(/^Bearer\s+/i,'');if(t)await env.DB.prepare('DELETE FROM admin_sessions WHERE token_hash=?').bind(await hash(t)).run();return json({ok:true});}
    return json({error:'Not found'},404);
