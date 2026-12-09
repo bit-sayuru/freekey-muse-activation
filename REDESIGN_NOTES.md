@@ -6,3 +6,5 @@
 - Kept the existing `src/worker.js`, database schema, API endpoints, checkout JavaScript, admin page, and email delivery logic unchanged.
 
 Deploy this project using the existing Cloudflare Workers + Assets setup. Keep the current Worker secrets and D1 binding as configured in your existing deployment.
+
+- Expanded mobile responsiveness across small phones, tablets, landscape phones, checkout modal, payment confirmation, and admin dashboard; improved tap targets, iOS form sizing, safe-area spacing, and horizontal-overflow handling.
