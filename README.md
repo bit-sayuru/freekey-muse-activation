@@ -88,3 +88,22 @@ wrangler dev
 - Confirm the D1 `orders` table has `email_status`, `email_attempted_at`, and `email_sent_at` columns. For an existing database, apply `migrations/0002_order_email.sql` once if those columns are not already present.
 - Commit and push the complete project so Cloudflare Pages/Workers deploys both `src/worker.js` and `public/success.js`.
 - After a test order, check the success page and Resend → Emails. `email_sent` means Resend accepted the message, not a guarantee that Gmail placed it in the inbox.
+
+
+## Update 0003 — customer pricing and video tutorials
+
+Before deploying this update, apply the D1 migration from the repository root:
+
+```bash
+npx wrangler d1 migrations apply freekey-muse-db --remote
+```
+
+This migration adds three product settings: `display_price_lkr` (the LKR price shown to customers), `paypal_price_usd` (the exact USD amount sent to PayPal), and `tutorial_url` (the activation video URL). It also appends `+ 1 Billion Tokens` to every package except Token Refill.
+
+After the migration and deployment, open `/admin.html` → Packages & prices. For each Temp Mail and Automatic Activation package:
+
+1. Set **Customer display price (LKR)** to the amount customers should see.
+2. Set **Actual PayPal charge (USD)** to the exact amount PayPal should charge. This is independent of the displayed LKR amount. If left blank, the existing LKR conversion setting is used as a fallback.
+3. Paste the corresponding HTTPS video URL into **Video tutorial URL** and save.
+
+The tutorial button is then included on the successful order page and in the order confirmation email. No tutorial URL is invented or prefilled; add the actual video links in the admin dashboard.

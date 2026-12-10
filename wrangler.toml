@@ -11,6 +11,7 @@ run_worker_first = ["/api/*"]
 binding = "DB"
 database_name = "freekey-muse-db"
 database_id = "1be411fa-310f-4623-9075-19f343cea3b8"
+migrations_dir = "migrations"
 
 [vars]
 SITE_NAME = "Freekey Muse Activation"

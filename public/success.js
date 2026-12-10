@@ -18,6 +18,7 @@ const title=document.querySelector('#statusTitle'),text=document.querySelector('
     const b=document.createElement('p');b.innerHTML='<b>Activation code:</b> ';b.append(document.createTextNode(details.activation_code||''));delivery.appendChild(b);
    }
    if(details.activation_guide){const guide=document.createElement('section');guide.innerHTML='<h3>Activation guide</h3><pre></pre>';appendLinkedText(guide.querySelector('pre'),details.activation_guide);delivery.appendChild(guide);}
+   if(details.tutorial_url){const tutorial=document.createElement('a');tutorial.className='btn primary full tutorial-button';tutorial.href=details.tutorial_url;tutorial.target='_blank';tutorial.rel='noopener noreferrer';tutorial.textContent='▶ Watch Activation Tutorial';delivery.appendChild(tutorial);}
    const emailNote=document.createElement('p');emailNote.className='tiny';
    emailNote.textContent=d.email_sent?'We have also sent your order details to the email address you provided. You can check your Gmail inbox (or Spam folder) anytime to view them again.':(d.email_pending?'Your order is confirmed. Your confirmation email is being processed. Please refresh this page shortly.':'Your order is confirmed, but the email could not be sent yet. Please refresh this page to retry, or contact support if it still does not arrive.');
    delivery.appendChild(emailNote);

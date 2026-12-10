@@ -5,6 +5,9 @@ CREATE TABLE IF NOT EXISTS products (
   description TEXT NOT NULL DEFAULT '',
   activation_guide TEXT NOT NULL DEFAULT '',
   price_lkr INTEGER NOT NULL DEFAULT 0 CHECK(price_lkr >= 0),
+  display_price_lkr INTEGER NOT NULL DEFAULT 0 CHECK(display_price_lkr >= 0),
+  paypal_price_usd TEXT NOT NULL DEFAULT '',
+  tutorial_url TEXT NOT NULL DEFAULT '',
   active INTEGER NOT NULL DEFAULT 1,
   sort_order INTEGER NOT NULL DEFAULT 0
 );
@@ -51,7 +54,7 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
   expires_at INTEGER NOT NULL
 );
 INSERT OR IGNORE INTO products(id,name,description,price_lkr,active,sort_order) VALUES
-('temp-mail','Temp Mail Muse AI Activation','Muse AI account supplied by Freekey. Login details are delivered after confirmed payment.',0,1,1),
-('own-gmail','Own Gmail Activation – Automatic','Requires a new Gmail account that is not linked to a Meta account. An admin-preloaded activation code is delivered after payment.',0,1,2),
-('own-mail','Activate Your Own Mail','Contact admin on WhatsApp to arrange manual activation. No online checkout.',0,1,3),
+('temp-mail','Temp Mail Muse AI Activation + 1 Billion Tokens','Muse AI account supplied by Freekey. Login details are delivered after confirmed payment.',0,1,1),
+('own-gmail','Own Gmail Activation – Automatic + 1 Billion Tokens','Requires a new Gmail account that is not linked to a Meta account. An admin-preloaded activation code is delivered after payment.',0,1,2),
+('own-mail','Activate Your Own Mail + 1 Billion Tokens','Contact admin on WhatsApp to arrange manual activation. No online checkout.',0,1,3),
 ('refill','Token Refill – Your Own Muse Account','Coming soon.',0,0,4);
